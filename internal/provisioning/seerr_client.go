@@ -105,30 +105,62 @@ func (c *SeerrClient) initialized(ctx context.Context) (bool, error) {
 }
 
 func (c *SeerrClient) enableJellyfinLibraries(ctx context.Context) error {
-	contents, err := c.jsonRequest(ctx, http.MethodGet, "/api/v1/settings/jellyfin/library?sync=true", nil, http.StatusOK)
+	const libraryPath = "/api/v1/settings/jellyfin/library"
+	statusContents, err := c.jsonRequest(ctx, http.MethodGet, "/api/v1/status?checkUpdateAvailable=false", nil, http.StatusOK)
+	if err != nil {
+		return fmt.Errorf("get Seerr version: %w", err)
+	}
+	var status struct {
+		Version string `json:"version"`
+	}
+	if err := json.Unmarshal(statusContents, &status); err != nil {
+		return fmt.Errorf("decode Seerr version: %w", err)
+	}
+
+	// Reconciliation can run before the user updates a previously installed image.
+	legacy := strings.TrimPrefix(status.Version, "v") == "3.4.1"
+	method, endpoint := http.MethodPost, libraryPath+"/sync"
+	if legacy {
+		method, endpoint = http.MethodGet, libraryPath+"?sync=true"
+	}
+	contents, err := c.jsonRequest(ctx, method, endpoint, nil, http.StatusOK)
 	if err != nil {
 		return fmt.Errorf("sync Seerr Jellyfin libraries: %w", err)
 	}
 	var libraries []struct {
-		ID string `json:"id"`
+		ID      string `json:"id"`
+		Enabled bool   `json:"enabled"`
 	}
 	if err := json.Unmarshal(contents, &libraries); err != nil {
 		return fmt.Errorf("decode Seerr Jellyfin libraries: %w", err)
 	}
-	ids := make([]string, 0, len(libraries))
-	for _, library := range libraries {
-		if library.ID == "" || strings.ContainsAny(library.ID, ",&\r\n") {
-			return fmt.Errorf("seerr returned an invalid Jellyfin library ID")
-		}
-		ids = append(ids, library.ID)
-	}
-	if len(ids) == 0 {
+	if len(libraries) == 0 {
 		return fmt.Errorf("seerr did not discover Jellyfin libraries")
 	}
-	sort.Strings(ids)
-	query := url.Values{"enable": {strings.Join(ids, ",")}}
-	if _, err := c.jsonRequest(ctx, http.MethodGet, "/api/v1/settings/jellyfin/library?"+query.Encode(), nil, http.StatusOK); err != nil {
-		return fmt.Errorf("enable Seerr Jellyfin libraries: %w", err)
+	for _, library := range libraries {
+		if library.ID == "" || library.ID == "." || library.ID == ".." || url.PathEscape(library.ID) != library.ID {
+			return fmt.Errorf("seerr returned an invalid Jellyfin library ID")
+		}
+	}
+	if legacy {
+		ids := make([]string, 0, len(libraries))
+		for _, library := range libraries {
+			ids = append(ids, library.ID)
+		}
+		sort.Strings(ids)
+		query := url.Values{"enable": {strings.Join(ids, ",")}}
+		if _, err := c.jsonRequest(ctx, http.MethodGet, libraryPath+"?"+query.Encode(), nil, http.StatusOK); err != nil {
+			return fmt.Errorf("enable Seerr Jellyfin libraries: %w", err)
+		}
+		return nil
+	}
+	for _, library := range libraries {
+		if library.Enabled {
+			continue
+		}
+		if _, err := c.jsonRequest(ctx, http.MethodPut, libraryPath+"/"+library.ID, map[string]bool{"enabled": true}, http.StatusOK); err != nil {
+			return fmt.Errorf("enable Seerr Jellyfin library: %w", err)
+		}
 	}
 	return nil
 }
