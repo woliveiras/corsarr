@@ -75,8 +75,8 @@ For a managed preset, Desktop:
 8. Reconciles Seerr afterward so its reserved Arr connection selects the
    resulting `Corsarr - <preset>` profile.
 
-The exact engine image is Recyclarr `8.7.0` at
-`sha256:2d6107f758d882a59fe9d646aa54fa8a5a4fb7a40995125fade575652a3f7871`.
+The exact engine image is Recyclarr `8.8.1` at
+`sha256:3e9c41b9ec29bbf65fe846864058730d321a21f7695d8c0d9437b73e34d50ad9`.
 The resource provider replaces Recyclarr's default TRaSH Guides source with
 commit `0943b2677a0454d7d69fc9697a8ddcdb2eebd8d9`. These pins and the Corsarr
 preset-catalog version are changed only through a reviewed Corsarr release.

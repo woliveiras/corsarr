@@ -57,8 +57,9 @@ Verify every archive against `desktop_checksums.txt` from the same release.
 Corsarr updates managed media applications separately from updates to Corsarr
 Desktop. Before an application update it backs up configuration, replaces the
 approved image, checks health, and restores the previous container image when
-possible. A container rollback cannot reverse a database migration made by the
-application itself.
+possible. The backup runs with the application stopped so it captures a stable
+copy of its databases, including Radarr and Sonarr profiles. Reversing an
+application database migration requires restoring the configuration backup.
 
 ## Uninstall
 

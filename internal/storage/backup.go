@@ -76,7 +76,7 @@ func (m *BackupManager) Backup(rootPath, applicationID string) (result BackupRes
 	hash := sha256.New()
 	gzipWriter := gzip.NewWriter(io.MultiWriter(temporary, hash))
 	tarWriter := tar.NewWriter(gzipWriter)
-	fileCount, err := writeConfigArchive(tarWriter, sourcePath)
+	fileCount, err := writeConfigArchive(tarWriter, sourcePath, applicationID)
 	if err != nil {
 		return result, err
 	}
@@ -111,11 +111,16 @@ func (m *BackupManager) Backup(rootPath, applicationID string) (result BackupRes
 	}, nil
 }
 
-func writeConfigArchive(writer *tar.Writer, sourcePath string) (int, error) {
+func writeConfigArchive(writer *tar.Writer, sourcePath, applicationID string) (int, error) {
 	fileCount := 0
+	seerrLogs := filepath.Join(sourcePath, "logs")
 	err := filepath.WalkDir(sourcePath, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
+		}
+		if applicationID == "jellyseerr" && path == seerrLogs && entry.IsDir() {
+			// Seerr places rotating logs and their symlinks beneath /app/config.
+			return filepath.SkipDir
 		}
 		info, err := os.Lstat(path)
 		if err != nil {
