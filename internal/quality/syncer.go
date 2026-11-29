@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	RecyclarrImage    = "ghcr.io/recyclarr/recyclarr@sha256:2d6107f758d882a59fe9d646aa54fa8a5a4fb7a40995125fade575652a3f7871"
-	RecyclarrVersion  = "8.7.0"
+	RecyclarrImage    = "ghcr.io/recyclarr/recyclarr@sha256:3e9c41b9ec29bbf65fe846864058730d321a21f7695d8c0d9437b73e34d50ad9"
+	RecyclarrVersion  = "8.8.1"
 	TrashGuidesCommit = "0943b2677a0454d7d69fc9697a8ddcdb2eebd8d9"
 )
 

@@ -9,7 +9,7 @@ import (
 	"github.com/woliveiras/corsarr/internal/services"
 )
 
-const RuntimeCatalogVerifiedAt = "2026-08-11"
+const RuntimeCatalogVerifiedAt = "2026-11-28"
 
 type RuntimeOptions struct {
 	Timezone         string
@@ -52,52 +52,52 @@ type approvedImage struct {
 
 var approvedImages = map[string]approvedImage{
 	"qbittorrent": {
-		repository: "lscr.io/linuxserver/qbittorrent", digest: "sha256:b6ab43fe86039e5bdd3cc0b59b946414fcff0c8183e93636e6cb438fdac45028",
+		repository: "lscr.io/linuxserver/qbittorrent", digest: "sha256:1fa2f9692501f27ce51c4fffd771d63ec38f1163cb648941c324344b7c5a3915",
 		configTarget: "/config", mediaTarget: "/data", supportsUserMapping: true,
 		sourceURL: "https://docs.linuxserver.io/images/docker-qbittorrent/",
 	},
 	"prowlarr": {
-		repository: "lscr.io/linuxserver/prowlarr", digest: "sha256:1295cff29d10b486c0d8324d1559a552140a5932bf8b3d87e398654414f63f92",
+		repository: "lscr.io/linuxserver/prowlarr", digest: "sha256:2806c9b763810589c42157730d547c293639e55c7610e9f5069314854639ec48",
 		configTarget: "/config", mediaTarget: "/data", supportsUserMapping: true,
 		sourceURL: "https://docs.linuxserver.io/images/docker-prowlarr/",
 	},
 	"lazylibrarian": {
-		repository: "lscr.io/linuxserver/lazylibrarian", digest: "sha256:009eab5c1a7550f5406ea987ba66047d9023e4f58f01979761a389e065f8f99f",
+		repository: "lscr.io/linuxserver/lazylibrarian", digest: "sha256:921a298a5c03e677172275c57c767110987a4a6f2367e9529b6333fab9d58700",
 		configTarget: "/config", mediaTarget: "/data", supportsUserMapping: true,
 		sourceURL: "https://docs.linuxserver.io/images/docker-lazylibrarian/",
 	},
 	"lidarr": {
-		repository: "ghcr.io/hotio/lidarr", digest: "sha256:a2d2774f84decf17e6405faf978bfefc7a6793f7d9fbc97c0ec8d3fbff37f51c",
+		repository: "ghcr.io/hotio/lidarr", digest: "sha256:ee42b2ea1e4499028300a0d957a0a1bae8e19a5ffe7f788f09448cabf884c426",
 		configTarget: "/config", mediaTarget: "/data", supportsUserMapping: true,
 		sourceURL: "https://hotio.dev/containers/lidarr/",
 	},
 	"radarr": {
-		repository: "lscr.io/linuxserver/radarr", digest: "sha256:a45b5ab0f850f39edb4cc9c95bbd967b52ddc3d4574a4dfb45561177db6c88f4",
+		repository: "lscr.io/linuxserver/radarr", digest: "sha256:044788f5508b7f67a3e0368cdd142c77c4d4cd5aec2efaba53e1a68b6b6231e7",
 		configTarget: "/config", mediaTarget: "/data", supportsUserMapping: true,
 		sourceURL: "https://docs.linuxserver.io/images/docker-radarr/",
 	},
 	"sonarr": {
-		repository: "lscr.io/linuxserver/sonarr", digest: "sha256:373159ba768e23a3a1c497d9f2b936addf8fd5b1fdce7dd6a14080ac928bfda0",
+		repository: "lscr.io/linuxserver/sonarr", digest: "sha256:5c943771636f8f13b833efc0eae81b9373737435a262503a29157842c052ed0b",
 		configTarget: "/config", mediaTarget: "/data", supportsUserMapping: true,
 		sourceURL: "https://docs.linuxserver.io/images/docker-sonarr/",
 	},
 	"jellyseerr": {
-		repository: "ghcr.io/seerr-team/seerr", digest: "sha256:f4768de5f616248d723e05891f3345a1402123775d03bf0890dbfedc0831bda1",
+		repository: "ghcr.io/seerr-team/seerr", digest: "sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2",
 		configTarget: "/app/config", mediaTarget: "/data",
 		requiresInit: true, sourceURL: "https://docs.seerr.dev/getting-started/docker",
 	},
 	"jellyfin": {
-		repository: "lscr.io/linuxserver/jellyfin", digest: "sha256:b8dcc7b71d0ea872b74314da4b995c0cf282b1778438c295996e7be88c70fdda",
+		repository: "lscr.io/linuxserver/jellyfin", digest: "sha256:1c60c32d1de1529cc58ea6c7879dd47f89d0d88082b085a66214243de3150b5c",
 		configTarget: "/config", mediaTarget: "/data", supportsUserMapping: true,
 		sourceURL: "https://docs.linuxserver.io/images/docker-jellyfin/",
 	},
 	"bazarr": {
-		repository: "ghcr.io/hotio/bazarr", digest: "sha256:b8513bdfa0807ed80c88aba26c2ca7e4e4b8f9040c4b12a8d978faeada4b5efd",
+		repository: "ghcr.io/hotio/bazarr", digest: "sha256:e4205ddef34ddaae2debe3a7f5eb81472dd7e86e062802474e56ebcafb1996b3",
 		configTarget: "/config", mediaTarget: "/data", supportsUserMapping: true,
 		sourceURL: "https://hotio.dev/containers/bazarr/",
 	},
 	"fileflows": {
-		repository: "revenz/fileflows", digest: "sha256:a9ce79d8ad21a37ff1579f59cfa8844aded4026fd094e5a893ff476ffe0eaf93",
+		repository: "revenz/fileflows", digest: "sha256:e3b9435e5241f6bea790dce0d74d17c218139870373a3c87d56992e9bbd442bc",
 		configTarget: "/app/Data", mediaTarget: "/media", containerPort: 5000, supportsUserMapping: true,
 		sourceURL: "https://fileflows.com/docs/installation/docker/",
 	},

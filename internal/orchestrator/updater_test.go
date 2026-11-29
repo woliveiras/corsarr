@@ -17,6 +17,11 @@ func TestUpdaterBacksUpAndReplacesRunningApplication(t *testing.T) {
 	previousImage := "example.invalid/app@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 	runtime := newUpdaterRuntime(previousImage, approved)
 	backup := &fakeBackupCreator{result: storage.BackupResult{ApplicationID: "radarr", Path: "/tmp/backup.tar.gz", SHA256: "sum"}}
+	backup.before = func() {
+		if runtime.status.State != containerruntime.ContainerStateStopped {
+			t.Fatalf("backup started while %s", runtime.status.State)
+		}
+	}
 	updater := NewUpdater(runtime, &fakeSpecResolver{spec: approved}, &fakeReadiness{}, backup)
 
 	result, err := updater.Update(context.Background(), "radarr", "/tmp/Corsarr", catalog.RuntimeOptions{})
@@ -76,18 +81,19 @@ func TestUpdaterDoesNothingWhenApprovedImageIsAlreadyInstalled(t *testing.T) {
 	}
 }
 
-func TestUpdaterDoesNotMutateContainerWhenBackupFails(t *testing.T) {
+func TestUpdaterRestartsPreviousContainerWhenBackupFails(t *testing.T) {
 	approved := validInstallerSpec("radarr")
 	runtime := newUpdaterRuntime("example.invalid/app@sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", approved)
 	updater := NewUpdater(runtime, &fakeSpecResolver{spec: approved}, &fakeReadiness{}, &fakeBackupCreator{
 		err: errors.New("disk full"),
 	})
 
-	if _, err := updater.Update(context.Background(), "radarr", "/tmp/Corsarr", catalog.RuntimeOptions{}); err == nil {
-		t.Fatal("expected backup failure")
+	result, err := updater.Update(context.Background(), "radarr", "/tmp/Corsarr", catalog.RuntimeOptions{})
+	if err == nil || result.Updated || !result.RolledBack || runtime.status.State != containerruntime.ContainerStateRunning {
+		t.Fatalf("expected backup failure and restored container, got %#v, %v", result, err)
 	}
-	if !reflect.DeepEqual(runtime.operations, []string{"network", "inspect"}) {
-		t.Fatalf("container must remain untouched, got operations %v", runtime.operations)
+	if !reflect.DeepEqual(runtime.operations, []string{"network", "inspect", "pull", "stop", "start"}) {
+		t.Fatalf("expected the existing container to be restarted, got operations %v", runtime.operations)
 	}
 }
 
@@ -136,9 +142,13 @@ type fakeBackupCreator struct {
 	calls  []string
 	result storage.BackupResult
 	err    error
+	before func()
 }
 
 func (b *fakeBackupCreator) Backup(rootPath, applicationID string) (storage.BackupResult, error) {
+	if b.before != nil {
+		b.before()
+	}
 	b.calls = append(b.calls, rootPath+":"+applicationID)
 	return b.result, b.err
 }

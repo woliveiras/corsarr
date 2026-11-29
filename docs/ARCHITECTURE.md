@@ -631,7 +631,7 @@ corsarr/
 ### Request Management
 | Service | Port | Image | Present in |
 |---------|------|-------|------------|
-| Seerr | 5055 | ghcr.io/seerr-team/seerr:v3.4.1 | VPN, Simple |
+| Seerr | 5055 | ghcr.io/seerr-team/seerr:v3.5.2 | VPN, Simple |
 
 ### Transcoding
 | Service | Port | Image | Present in |
