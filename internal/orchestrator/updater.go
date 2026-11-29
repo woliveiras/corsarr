@@ -98,11 +98,6 @@ func (u *Updater) Update(
 		return result, fmt.Errorf("previous image cannot be safely restored: %w", err)
 	}
 
-	backup, err := u.backup.Backup(rootPath, applicationID)
-	if err != nil {
-		return result, fmt.Errorf("back up application configuration: %w", err)
-	}
-	result.Backup = backup
 	if err := u.runtime.Pull(ctx, approvedSpec.Image); err != nil {
 		return result, fmt.Errorf("download approved application image: %w", err)
 	}
@@ -113,16 +108,17 @@ func (u *Updater) Update(
 			return result, fmt.Errorf("stop application before update: %w", err)
 		}
 	}
+	// Back up the configuration after shutdown so databases and their journals
+	// cannot change during the snapshot.
+	backup, err := u.backup.Backup(rootPath, applicationID)
+	if err != nil {
+		return u.resumePreviousContainer(ctx, result, wasRunning,
+			fmt.Errorf("back up application configuration: %w", err))
+	}
+	result.Backup = backup
 	if err := u.runtime.Remove(ctx, applicationID); err != nil {
-		updateErr := fmt.Errorf("remove previous application container: %w", err)
-		if wasRunning {
-			if restartErr := u.runtime.Start(context.WithoutCancel(ctx), applicationID); restartErr != nil {
-				updateErr = errors.Join(updateErr, fmt.Errorf("restore previous running state: %w", restartErr))
-			} else {
-				result.RolledBack = true
-			}
-		}
-		return result, updateErr
+		return u.resumePreviousContainer(ctx, result, wasRunning,
+			fmt.Errorf("remove previous application container: %w", err))
 	}
 
 	newCreated := false
@@ -164,6 +160,26 @@ func (u *Updater) Update(
 	result.Status = updatedStatus
 	result.Updated = true
 	return result, nil
+}
+
+func (u *Updater) resumePreviousContainer(
+	ctx context.Context,
+	result UpdateResult,
+	wasRunning bool,
+	updateErr error,
+) (UpdateResult, error) {
+	if !wasRunning {
+		return result, updateErr
+	}
+	rollbackContext := context.WithoutCancel(ctx)
+	if err := u.runtime.Start(rollbackContext, result.ApplicationID); err != nil {
+		return result, errors.Join(updateErr, fmt.Errorf("restore previous running state: %w", err))
+	}
+	if err := u.readiness.Wait(rollbackContext, result.ApplicationID); err != nil {
+		return result, errors.Join(updateErr, fmt.Errorf("verify previous application readiness: %w", err))
+	}
+	result.RolledBack = true
+	return result, updateErr
 }
 
 func (u *Updater) rollback(

@@ -85,3 +85,26 @@ func TestBackupManagerRejectsSymlinkWithoutPublishingArchive(t *testing.T) {
 		t.Fatalf("expected no published backup, got %v", matches)
 	}
 }
+
+func TestBackupManagerSkipsSeerrRotatingLogs(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "Corsarr")
+	config := filepath.Join(root, "config", "jellyseerr")
+	logs := filepath.Join(config, "logs")
+	if err := os.MkdirAll(logs, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(config, "settings.json"), []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(logs, "seerr-2026-11-28.json"), []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("seerr-2026-11-28.json", filepath.Join(logs, ".machinelogs.json")); err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := NewBackupManager().Backup(root, "jellyseerr")
+	if err != nil || result.FileCount != 1 {
+		t.Fatalf("expected to back up Seerr settings only, got %#v, %v", result, err)
+	}
+}

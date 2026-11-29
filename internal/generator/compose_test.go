@@ -65,7 +65,7 @@ func TestComposeGenerator_Preview(t *testing.T) {
 			vpnMode:     false,
 			expectError: false,
 			checkFor: []string{
-				"image: ghcr.io/seerr-team/seerr:v3.4.1",
+				"image: ghcr.io/seerr-team/seerr:v3.5.2",
 				"init: true",
 			},
 		},
