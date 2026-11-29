@@ -30,7 +30,7 @@ bundled with Corsarr and are credited separately in the Desktop licenses screen.
 | `github.com/leaanthony/slicer` | `v1.6.0` |
 | `github.com/leaanthony/u` | `v1.1.1` |
 | `github.com/lucasb-eyer/go-colorful` | `v1.3.0` |
-| `github.com/mattn/go-isatty` | `v0.0.20` |
+| `github.com/mattn/go-isatty` | `v0.0.22` |
 | `github.com/mattn/go-localereader` | `v0.0.1` |
 | `github.com/mattn/go-runewidth` | `v0.0.19` |
 | `github.com/mitchellh/hashstructure/v2` | `v2.0.2` |
@@ -43,8 +43,8 @@ bundled with Corsarr and are credited separately in the Desktop licenses screen.
 | `github.com/wailsapp/go-webview2` | `v1.0.22` |
 | `github.com/wailsapp/wails/v2` | `v2.13.0` |
 | `github.com/xo/terminfo` | `v0.0.0-20220910002029-abceb7e1c41e` |
-| `golang.org/x/sys` | `v0.45.0` |
-| `golang.org/x/text` | `v0.37.0` |
+| `golang.org/x/sys` | `v0.48.0` |
+| `golang.org/x/text` | `v0.42.0` |
 | `gopkg.in/yaml.v3` | `v3.0.1` |
 
 ## Go standard library
@@ -659,7 +659,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## github.com/mattn/go-isatty v0.0.20
+## github.com/mattn/go-isatty v0.0.22
 
 Source file: `LICENSE`
 
@@ -1014,7 +1014,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## golang.org/x/sys v0.45.0
+## golang.org/x/sys v0.48.0
 
 Source file: `LICENSE`
 
@@ -1048,7 +1048,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## golang.org/x/text v0.37.0
+## golang.org/x/text v0.42.0
 
 Source file: `LICENSE`
 
