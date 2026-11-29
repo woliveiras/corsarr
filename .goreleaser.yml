@@ -88,8 +88,8 @@ release:
   replace_existing_artifacts: true
   mode: keep-existing
   extra_files:
-    - glob: '{{ .Env.CORSARR_DESKTOP_ASSETS }}/corsarr_desktop_*'
-    - glob: '{{ .Env.CORSARR_DESKTOP_ASSETS }}/desktop_checksums.txt'
+    - glob: desktop/build/bin/release-assets/corsarr_desktop_*
+    - glob: desktop/build/bin/release-assets/desktop_checksums.txt
   header: |
     ## Desktop support
 
