@@ -5,8 +5,8 @@ considered ready for a non-technical user on a personal computer. It separates
 repeatable development checks from actions that require the user, a release
 identity, or another operating system.
 
-Passing this checklist does not publish a release. Publishing still requires a
-version tag and an explicitly approved release job.
+Review the applicable checks before merging the release PR. Merging the
+release PR starts the [release workflow](RELEASING.md).
 
 ## First Mac evidence snapshot
 
@@ -153,8 +153,8 @@ loop:
   [ADR 0002](decisions/0002-docker-first-runtime-with-podman-gate.md), including
   volumes, reboot recovery, update/rollback, and removal on Windows, macOS, and
   Linux.
-- A published release requires a separate authorization and release process;
-  implementation and local commits do not grant permission to publish.
+- Review the release PR and candidate evidence before approving publication
+  by merging the PR.
 
 ## Governing documentation
 

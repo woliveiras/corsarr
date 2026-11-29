@@ -84,6 +84,12 @@ release:
     owner: woliveiras
     name: corsarr
   name_template: "{{.Tag}}"
+  use_existing_draft: true
+  replace_existing_artifacts: true
+  mode: keep-existing
+  extra_files:
+    - glob: '{{ .Env.CORSARR_DESKTOP_ASSETS }}/corsarr_desktop_*'
+    - glob: '{{ .Env.CORSARR_DESKTOP_ASSETS }}/desktop_checksums.txt'
   header: |
     ## Desktop support
 

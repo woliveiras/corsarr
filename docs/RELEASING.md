@@ -1,48 +1,38 @@
 # Release Corsarr
 
-Corsarr uses one version for the CLI and Desktop. `VERSION`, the Desktop bundle
-metadata, the private frontend package, CLI `--version`, and release diagnostics
-must agree. The next prepared version is `1.3.0`.
+Release Please tracks one version for the CLI and Desktop. It updates
+`VERSION`, the Desktop bundle metadata, the frontend package version,
+the installation guide, and `CHANGELOG.md` in the release PR.
 
-## Publication boundary
+## Prepare and publish
 
-A tag push cannot publish a release. It validates the tag and builds the macOS,
-Windows, and Linux release candidates with read-only repository permission.
-Publication requires a second, explicit **Run workflow** action on that exact
-tag with the `publish` checkbox enabled. Only that manually initiated job
-receives repository-content write permission after all checks pass.
+1. Use Conventional Commits on `main`. Use `fix:` for a patch, `feat:` for
+   a minor release, and `!` or a `BREAKING CHANGE` footer for a major release.
+2. Review the release PR that Release Please opens or updates. For a candidate
+   build before merging, run **Release** on the PR branch with `publish`
+   unchecked. That run builds the Desktop packages and a CLI snapshot.
+   Review the changelog, third-party notices, and SBOMs. Verify the artifact
+   attestations and run the [Desktop acceptance checks](DESKTOP_ACCEPTANCE.md)
+   appropriate to the changes.
+3. Merge the release PR when the version is ready to publish. Release Please
+   creates a tag and a GitHub draft release, then dispatches **Release** on
+   that exact tag. The workflow runs its checks and builds the CLI and Desktop
+   packages. GoReleaser uploads the packages, checksums, and SBOMs to the draft
+   before making it public. The website deploys from the same tag afterward.
 
-Branch protection, required checks, secret scanning, and push protection are
-separate repository settings and should still be configured before release.
+The macOS Desktop build is supported. Windows and Linux Desktop builds are
+experimental previews. The CLI is supported on all published platforms.
 
-## Release candidate
+## Retry publication
 
-1. Confirm the worktree is clean and `VERSION` contains the intended semantic
-   version.
-2. Run the focused checks and the full validation commands documented below.
-3. Run the Release workflow manually. Manual execution is a dry run: it builds
-   Desktop artifacts and a CLI GoReleaser snapshot but cannot publish.
-4. Download the Desktop artifacts, verify their attestations and checksums, and
-   test the macOS package from a clean user environment. Windows and Linux are
-   published as experimental previews until their native acceptance gates pass.
-   The external non-technical onboarding test is release-candidate evidence,
-   not something inferred from unit tests.
-5. Inspect `THIRD_PARTY_NOTICES.md` and the generated SPDX JSON SBOM.
-6. Review known limitations and release notes, especially the unsigned and
-   unnotarized macOS first-open experience.
+Rerun failed jobs if **Release** fails. If the dispatch did not start, run
+**Release** on the draft's tag with `publish` checked. The existing draft and
+its notes are reused. If only the website deployment fails, rerun that job
+from the same release or dispatch **Publish website** on the published tag.
 
-## Publish
-
-Publishing requires separate authorization. After approval to create the
-candidate, create and push the exact tag `v$(cat VERSION)`. A tag push verifies
-the tag against `VERSION`, reruns tests and vulnerability scanning, and builds
-the macOS, Windows, and Linux Desktop packages without publishing them. Inspect
-that run, then manually run the Release workflow on the same tag with `publish`
-enabled. That second run repeats the checks and publishes the cross-platform
-CLI, the supported macOS Desktop archive, and the experimental Windows/Linux
-Desktop archives. Release notes and installation documentation must preserve
-that support distinction until automatic runtime preparation, native secure
-credential storage, and platform acceptance are complete.
+The integration uses `GITHUB_TOKEN`. The repository setting **Allow GitHub
+Actions to create and approve pull requests** enables the bot to open its PR.
+GitHub may ask a maintainer to approve checks on a bot-created PR.
 
 ## Local validation
 
@@ -58,6 +48,3 @@ pnpm --dir desktop/frontend test
 pnpm --dir desktop/frontend run quality
 pnpm --dir desktop/frontend run build
 ```
-
-No local implementation or commit authorizes pushing a tag or manually
-publishing a release.
