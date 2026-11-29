@@ -14,10 +14,13 @@ func TestSeerrClientInitializesFromJellyfinAndCreatesArrConnections(t *testing.T
 	initialized := false
 	loginAttempts := 0
 	created := make(map[string]map[string]any)
+	enabled := make(map[string]bool)
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		switch request.Method + " " + request.URL.Path {
 		case "GET /api/v1/settings/public":
 			_ = json.NewEncoder(response).Encode(map[string]bool{"initialized": initialized})
+		case "GET /api/v1/status":
+			_, _ = response.Write([]byte(`{"version":"3.5.2"}`))
 		case "POST /api/v1/auth/jellyfin":
 			loginAttempts++
 			var body map[string]any
@@ -36,19 +39,21 @@ func TestSeerrClientInitializesFromJellyfinAndCreatesArrConnections(t *testing.T
 			}
 			http.SetCookie(response, &http.Cookie{Name: "connect.sid", Value: "local-session", Path: "/api"})
 			_, _ = response.Write([]byte(`{"id":1}`))
-		case "GET /api/v1/settings/jellyfin/library":
+		case "POST /api/v1/settings/jellyfin/library/sync":
 			assertSeerrSession(t, request)
-			if request.URL.Query().Get("sync") == "true" {
-				_ = json.NewEncoder(response).Encode([]map[string]any{
-					{"id": "movies", "name": "Movies (Corsarr)", "enabled": false},
-					{"id": "shows", "name": "TV Shows (Corsarr)", "enabled": false},
-				})
-				return
+			_ = json.NewEncoder(response).Encode([]map[string]any{
+				{"id": "movies", "name": "Movies (Corsarr)", "enabled": false},
+				{"id": "shows", "name": "TV Shows (Corsarr)", "enabled": false},
+				{"id": "music", "name": "Music", "enabled": true},
+			})
+		case "PUT /api/v1/settings/jellyfin/library/movies", "PUT /api/v1/settings/jellyfin/library/shows":
+			assertSeerrSession(t, request)
+			var body map[string]bool
+			if err := json.NewDecoder(request.Body).Decode(&body); err != nil || !body["enabled"] {
+				t.Errorf("unexpected Jellyfin library update %v (%v)", body, err)
 			}
-			if request.URL.Query().Get("enable") != "movies,shows" {
-				t.Errorf("unexpected enabled libraries %q", request.URL.Query().Get("enable"))
-			}
-			_, _ = response.Write([]byte("[]"))
+			enabled[request.URL.Path] = true
+			_, _ = response.Write([]byte(`{"enabled":true}`))
 		case "GET /api/v1/settings/radarr", "GET /api/v1/settings/sonarr":
 			assertSeerrSession(t, request)
 			_, _ = response.Write([]byte("[]"))
@@ -91,12 +96,40 @@ func TestSeerrClientInitializesFromJellyfinAndCreatesArrConnections(t *testing.T
 	if loginAttempts != 2 {
 		t.Fatalf("expected existing login followed by first-run configuration, got %d attempts", loginAttempts)
 	}
+	if len(enabled) != 2 {
+		t.Fatalf("expected both disabled libraries to be enabled, got %v", enabled)
+	}
 	for _, app := range []string{"radarr", "sonarr"} {
 		settings := created[app]
 		if settings["name"] != map[string]string{"radarr": "Radarr (Corsarr)", "sonarr": "Sonarr (Corsarr)"}[app] ||
 			settings["activeProfileName"] != "Any" || settings["isDefault"] != true || settings["syncEnabled"] != true {
 			t.Fatalf("unexpected %s settings %#v", app, settings)
 		}
+	}
+}
+
+func TestSeerrClientReconcilesPreviousImage(t *testing.T) {
+	librariesEnabled := false
+	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		query := request.URL.Query()
+		switch {
+		case request.Method == http.MethodGet && request.URL.Path == "/api/v1/status":
+			_, _ = response.Write([]byte(`{"version":"3.4.1"}`))
+		case request.Method == http.MethodGet && request.URL.Path == "/api/v1/settings/jellyfin/library" && query.Get("sync") == "true":
+			_, _ = response.Write([]byte(`[{"id":"shows"},{"id":"movies","enabled":true}]`))
+		case request.Method == http.MethodGet && request.URL.Path == "/api/v1/settings/jellyfin/library" && query.Get("enable") == "movies,shows":
+			librariesEnabled = true
+			_, _ = response.Write([]byte(`[]`))
+		default:
+			t.Errorf("unexpected request %s %s", request.Method, request.URL)
+			http.NotFound(response, request)
+		}
+	}))
+	defer server.Close()
+
+	client := NewSeerrClient(readinessResolver{url: server.URL})
+	if err := client.enableJellyfinLibraries(context.Background()); err != nil || !librariesEnabled {
+		t.Fatalf("expected the previous image to enable libraries, got %v", err)
 	}
 }
 
