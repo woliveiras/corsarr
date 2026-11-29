@@ -33,7 +33,7 @@ jobs:
         if: github.event_name == 'push' || inputs.publish
         shell: bash
         run: |
-          if [[ ! "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+          if [[ "${GITHUB_REF_TYPE}" != tag || ! "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
             echo "Release tags must use semantic versioning, for example v1.2.3." >&2
             exit 1
           fi
@@ -66,7 +66,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && !inputs.publish
         run: echo "Manual execution is a dry-run and cannot publish a GitHub release."
 
-      - name: Confirm explicit manual publication
+      - name: Confirm publication request
         if: github.event_name == 'workflow_dispatch' && inputs.publish
         run: echo "The selected tag will be published only after every release check succeeds."
 
@@ -479,19 +479,25 @@ jobs:
         uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         with:
           pattern: corsarr-desktop-*-${{ github.sha }}
-          path: ${{ runner.temp }}/desktop-assets
+          path: desktop/build/bin/release-assets
           merge-multiple: true
 
       - name: Generate desktop checksums
-        working-directory: ${{ runner.temp }}/desktop-assets
-        run: sha256sum corsarr_desktop_* > desktop_checksums.txt
+        working-directory: desktop/build/bin/release-assets
+        shell: bash
+        run: |
+          sha256sum \
+            corsarr_desktop_darwin_universal.{zip,spdx.json} \
+            corsarr_desktop_linux_amd64.{tar.gz,spdx.json} \
+            corsarr_desktop_windows_{amd64,386}.{zip,spdx.json} \
+            > desktop_checksums.txt
 
       - name: Install pinned Syft for release SBOMs
         uses: anchore/sbom-action/download-syft@28d71544de8eaf1b958d335707167c5f783590ad # v0.22.2
         with:
           syft-version: v1.50.0
 
-      - name: Publish CLI artifacts with GoReleaser
+      - name: Publish CLI and Desktop artifacts with GoReleaser
         uses: goreleaser/goreleaser-action@ec59f474b9834571250b370d4735c50f8e2d1e29 # v7.0.0
         with:
           version: v2.17.1
@@ -499,7 +505,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Add desktop artifacts to the release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${GITHUB_REF_NAME}" "${RUNNER_TEMP}"/desktop-assets/* --clobber
+  publish-website:
+    name: Publish website from the release tag
+    needs: publish
+    uses: ./.github/workflows/website.yml
+    permissions:
+      contents: read
