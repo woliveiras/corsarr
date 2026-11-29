@@ -23,6 +23,8 @@ jobs:
   validate-trigger:
     name: Validate release trigger
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.release-version.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -48,6 +50,17 @@ jobs:
             echo "Tag ${GITHUB_REF_NAME} does not match VERSION (${EXPECTED_VERSION})." >&2
             exit 1
           fi
+
+      - name: Resolve build version
+        id: release-version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            version="${GITHUB_REF_NAME}"
+          else
+            version="v$(tr -d '[:space:]' < VERSION)"
+          fi
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
       - name: Confirm manual dry-run
         if: github.event_name == 'workflow_dispatch' && !inputs.publish
@@ -148,17 +161,19 @@ jobs:
 
       - name: Set bundle version
         env:
-          RELEASE_VERSION: ${{ github.event_name == 'push' && github.ref_name || 'v1.2.2' }}
+          RELEASE_VERSION: ${{ needs.validate-trigger.outputs.version }}
           BUILD_VERSION: ${{ github.run_number }}
         run: |
           RELEASE_VERSION="${RELEASE_VERSION#v}"
+          RELEASE_VERSION="${RELEASE_VERSION%%-*}"
+          RELEASE_VERSION="${RELEASE_VERSION%%+*}"
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${RELEASE_VERSION}" desktop/build/darwin/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${BUILD_VERSION}" desktop/build/darwin/Info.plist
 
       - name: Build universal desktop bundle
         working-directory: desktop
         env:
-          RELEASE_VERSION: ${{ github.event_name == 'push' && github.ref_name || 'v1.2.2' }}
+          RELEASE_VERSION: ${{ needs.validate-trigger.outputs.version }}
           RELEASE_COMMIT: ${{ github.sha }}
         run: |
           "$(go env GOPATH)/bin/wails" build \
@@ -247,7 +262,7 @@ jobs:
         shell: pwsh
         working-directory: desktop
         env:
-          RELEASE_VERSION: ${{ github.event_name == 'push' && github.ref_name || 'v1.2.2' }}
+          RELEASE_VERSION: ${{ needs.validate-trigger.outputs.version }}
           RELEASE_COMMIT: ${{ github.sha }}
         run: |
           $wails = Join-Path (go env GOPATH) "bin\wails.exe"
@@ -363,7 +378,7 @@ jobs:
       - name: Build Linux desktop application
         working-directory: desktop
         env:
-          RELEASE_VERSION: ${{ github.event_name == 'push' && github.ref_name || 'v1.2.2' }}
+          RELEASE_VERSION: ${{ needs.validate-trigger.outputs.version }}
           RELEASE_COMMIT: ${{ github.sha }}
         run: |
           "$(go env GOPATH)/bin/wails" build \
